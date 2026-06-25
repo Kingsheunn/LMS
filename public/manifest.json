@@ -1,0 +1,16 @@
+{
+  "name": "Lightweight LMS",
+  "short_name": "LMS",
+  "description": "A mobile-first, offline-friendly learning platform",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#000000",
+  "icons": [
+    {
+      "src": "/next.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
