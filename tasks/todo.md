@@ -196,3 +196,4 @@
 ## Review / Results
 - Dependency audit risk is remediated in `package.json` and `package-lock.json`.
 - Production deployment must configure a real high-entropy `BETTER_AUTH_SECRET`; local ignored `.env` was not modified or committed.
+- Follow-up completed on 2026-06-26: generated a strong local ignored `.env` `BETTER_AUTH_SECRET`, reran `npm.cmd run build` successfully with `NODE_OPTIONS=--max-old-space-size=4096`, and removed `progress.md` from Git tracking going forward.
