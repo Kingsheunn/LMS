@@ -162,3 +162,37 @@
 - Local repository initialization is safe to proceed.
 - GitHub push cannot be completed from this environment until `gh auth login` is completed or a valid remote/token is provided.
 - Follow-up completed on 2026-06-26: removed the invalid `GITHUB_TOKEN` from the command process, confirmed the keyring GitHub login for `Kingsheunn`, created the private GitHub repository `Kingsheunn/LMS`, and pushed branch `main`.
+
+## 2026-06-26 Dependency Audit Remediation
+
+## Objective
+- Remove the high/critical dependency-audit deployment blocker.
+
+## Scope
+- Update vulnerable direct dependencies and the lockfile.
+- Remove unused vulnerable dev tooling where it is not referenced by project scripts/source.
+- Avoid broad framework rewrites.
+- Verify with audit and project checks.
+
+## Risks
+- Dependency updates can introduce API or build behavior changes.
+- Next.js pins a nested PostCSS version affected by a moderate advisory, so a targeted npm override is required to clear the full audit.
+- Local `.env` contained a weak `BETTER_AUTH_SECRET`; production must use a high-entropy secret of at least 32 characters.
+- Neon connectivity is intermittent during static prerendering of `/`.
+
+## Verification Steps
+- [x] Ran `npm.cmd audit --audit-level=high` before remediation: high/critical advisories were present.
+- [x] Removed unused `@better-auth/cli` dev dependency.
+- [x] Updated `next` and `eslint-config-next` to `16.2.9`.
+- [x] Updated `better-auth` to `1.6.22`.
+- [x] Added `overrides.postcss=8.5.15` to clear Next's nested vulnerable PostCSS version.
+- [x] Added `.env.example` with non-secret placeholders and a strong `BETTER_AUTH_SECRET` requirement.
+- [x] Ran `npm.cmd audit --audit-level=high`: passed with 0 vulnerabilities.
+- [x] Ran `npm.cmd audit`: passed with 0 vulnerabilities.
+- [x] Ran full verification until build: tests, lint, and typecheck passed; first build attempt failed due transient Neon connectivity.
+- [x] Retried direct Prisma connectivity: passed with 8 courses in ~3.0s.
+- [x] Retried `npm.cmd run build` with `NODE_OPTIONS=--max-old-space-size=4096` and a temporary strong `BETTER_AUTH_SECRET`: passed.
+
+## Review / Results
+- Dependency audit risk is remediated in `package.json` and `package-lock.json`.
+- Production deployment must configure a real high-entropy `BETTER_AUTH_SECRET`; local ignored `.env` was not modified or committed.

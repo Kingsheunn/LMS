@@ -205,3 +205,24 @@ Results:
 
 Open risks / next work:
 - Deployment readiness is still separate from GitHub push readiness. The last dependency audit reported high/critical advisories that should be remediated or explicitly risk-accepted before production deployment.
+
+## 2026-06-26 Dependency Audit Remediation
+
+Completed:
+- Removed unused `@better-auth/cli` dev dependency after confirming no project script or source path referenced it.
+- Updated `next` and `eslint-config-next` from `16.0.3` to `16.2.9`.
+- Updated `better-auth` from `1.3.34` to `1.6.22`.
+- Added an npm `postcss` override to `8.5.15` because Next `16.2.9` pins a nested vulnerable PostCSS version.
+- Added `.env.example` with placeholders only, including the requirement for a high-entropy `BETTER_AUTH_SECRET`.
+
+Verification:
+- `npm.cmd audit --audit-level=high` passed with 0 vulnerabilities.
+- `npm.cmd audit` passed with 0 vulnerabilities.
+- Full verify reached production build with tests, lint, and typecheck passing: 17 test files, 34 tests.
+- Initial production build failed once because Neon was unreachable during `/` prerendering.
+- Direct Prisma retry succeeded: 8 courses, ~3.0s.
+- Retried `npm.cmd run build` with `NODE_OPTIONS=--max-old-space-size=4096` and a temporary in-process strong `BETTER_AUTH_SECRET`; build passed.
+
+Open risks / next work:
+- Production deployment must set a real `BETTER_AUTH_SECRET` with at least 32 high-entropy characters.
+- Database connectivity remains an operational dependency for prerendering `/`; deploy environments should have stable database access or the home page should be changed to avoid build-time DB dependence.
