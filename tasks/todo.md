@@ -197,3 +197,41 @@
 - Dependency audit risk is remediated in `package.json` and `package-lock.json`.
 - Production deployment must configure a real high-entropy `BETTER_AUTH_SECRET`; local ignored `.env` was not modified or committed.
 - Follow-up completed on 2026-06-26: generated a strong local ignored `.env` `BETTER_AUTH_SECRET`, reran `npm.cmd run build` successfully with `NODE_OPTIONS=--max-old-space-size=4096`, and removed `progress.md` from Git tracking going forward.
+
+## 2026-06-28 API Docs And Project README
+
+## Objective
+- Add visitor-accessible Swagger/OpenAPI documentation and rewrite the main README for an interviewer audience.
+
+## Scope
+- Add an OpenAPI JSON endpoint for app-owned LMS APIs.
+- Add a public Swagger UI page.
+- Add a subtle public landing-navbar link to the API docs.
+- Replace the default Next.js README with a concise project presentation that includes API docs links.
+
+## Assumptions
+- Better Auth's internal catch-all route should not be expanded in the app-owned OpenAPI surface.
+- A CDN-hosted Swagger UI asset is acceptable here to avoid adding dependency weight on a disk-constrained machine.
+- API docs should distinguish public endpoints from cookie-session protected endpoints.
+
+## Risks
+- Manually maintained OpenAPI specs can drift from route handlers.
+- External Swagger UI CDN availability affects the visual docs page, while `/api/openapi` remains app-served.
+- Public docs must not expose secrets or suggest unsafe unauthenticated access.
+
+## Verification Steps
+- [x] Add tests for key OpenAPI paths and protected endpoint security markers.
+- [x] Run targeted OpenAPI tests.
+- [x] Run `npm.cmd run lint`.
+- [x] Run `npm.cmd run typecheck`.
+- [x] Run `npm.cmd run test`.
+- [x] Run `npm.cmd run build` with the local heap setting.
+- [x] Browser-check `/api-docs` and `/api/openapi`.
+
+## Review / Results
+- Added a centralized OpenAPI 3.0 document for app-owned LMS APIs.
+- Added `/api/openapi` for the JSON document and `/api-docs` for Swagger UI.
+- Added a subtle visitor-facing API link to the far-right desktop landing navbar and mobile menu.
+- Replaced the default Next.js README with an interviewer-oriented project overview and API docs links.
+- Verification passed: targeted OpenAPI tests, full tests, lint, typecheck, production build, HTTP smoke checks, and browser click-through from landing nav to Swagger UI.
+- Browser rendered Swagger UI with 0 console errors. One non-blocking browser warning was observed for Swagger CSS preload timing.

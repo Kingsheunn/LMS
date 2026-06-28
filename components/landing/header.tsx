@@ -34,6 +34,12 @@ export const Header: React.FC = () => {
 
           {/* CTA Button */}
           <div className="hidden md:flex items-center gap-4">
+            <Link
+              href="/api-docs"
+              className="border-l border-slate-200 pl-4 text-xs font-semibold uppercase tracking-[0.18em] text-slate-400 transition-colors hover:text-slate-900"
+            >
+              API
+            </Link>
             <ModeToggle />
             <Button href="/sign-in" variant="outline" className="px-5 py-2 text-sm border-slate-300 hover:border-slate-900">
               Log In
@@ -68,6 +74,13 @@ export const Header: React.FC = () => {
                 {link.label}
               </a>
             ))}
+            <Link
+              href="/api-docs"
+              className="block px-3 py-3 text-xs font-semibold uppercase tracking-[0.18em] text-slate-400 hover:text-slate-900 hover:bg-slate-50 rounded-md"
+              onClick={() => setIsMenuOpen(false)}
+            >
+              API Docs
+            </Link>
             <div className="pt-4">
               <Button href="/sign-in" variant="outline" className="w-full justify-center">
                 Log In

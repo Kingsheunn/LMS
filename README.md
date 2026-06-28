@@ -1,36 +1,85 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# INSTITUTE LMS
+
+INSTITUTE is a full-stack learning management system built with Next.js, Prisma, Better Auth, Stripe, and a PostgreSQL database. It is designed to demonstrate production-minded engineering: role-based access, instructor course authoring, learner progress, payments, API validation, and test coverage around security-sensitive flows.
+
+## Highlights
+
+- Public course catalog with published-course filtering, course detail pages, and responsive learner-facing UI.
+- Better Auth-backed sign-in, role handling, instructor approval, and admin user moderation.
+- Instructor dashboard for course creation, publish-readiness validation, curriculum editing, module/lesson ordering, attachments, and course deletion.
+- Learner workflows for enrollment, lesson navigation, progress completion, comments, reviews, wishlists, and enrolled-course views.
+- Stripe checkout and webhook handling for paid-course enrollment.
+- Prisma-backed persistence with targeted tests for access control, publishing gates, checkout, progress, comments, attachments, and authoring APIs.
+- Interactive Swagger/OpenAPI docs for the app-owned API surface.
+
+## API Documentation
+
+Run the app locally and open:
+
+- Swagger UI: [http://localhost:3000/api-docs](http://localhost:3000/api-docs)
+- OpenAPI JSON: [http://localhost:3000/api/openapi](http://localhost:3000/api/openapi)
+
+The public landing navbar also includes a subtle `API` link for visitor access.
+
+## Tech Stack
+
+- **Framework:** Next.js 16 App Router, React 19, TypeScript
+- **Data:** Prisma ORM, PostgreSQL
+- **Auth:** Better Auth with role-aware server-side authorization helpers
+- **Payments:** Stripe Checkout and signed webhooks
+- **UI:** Tailwind CSS, Radix UI primitives, lucide-react
+- **Testing:** Vitest, route-level tests, focused security/access-control coverage
+- **API Docs:** OpenAPI 3.0 document served by the app and rendered with Swagger UI
 
 ## Getting Started
 
-First, run the development server:
+Install dependencies:
+
+```bash
+npm ci
+```
+
+Create a local environment file from the template:
+
+```bash
+cp .env.example .env
+```
+
+Set the required values in `.env`, especially:
+
+- `DATABASE_URL`
+- `BETTER_AUTH_SECRET` with at least 32 high-entropy characters
+- `BETTER_AUTH_URL`
+- Stripe keys if testing checkout
+
+Start the development server:
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Verification
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Use the project verification script before shipping changes:
 
-## Learn More
+```bash
+npm run verify
+```
 
-To learn more about Next.js, take a look at the following resources:
+On constrained local machines, the production build may need:
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```bash
+NODE_OPTIONS=--max-old-space-size=4096 npm run build
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+The current dependency audit target is zero known vulnerabilities:
 
-## Deploy on Vercel
+```bash
+npm audit
+```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Notes For Reviewers
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+This project is intentionally more than a UI mockup. The interesting parts are the server-side authorization boundaries, publish-readiness enforcement, persisted authoring workflows, payment enrollment path, and tests around behavior that would be risky to leave implicit.
