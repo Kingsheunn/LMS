@@ -7,6 +7,8 @@ import { FadeInSection } from "@/components/landing/fade-in-section";
 import { INSTRUCTORS } from "@/lib/landing-constants";
 import { prisma } from "@/lib/db";
 
+export const dynamic = "force-dynamic";
+
 export default async function Home() {
   const featuredCourses = await prisma.course.findMany({
     where: {
