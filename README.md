@@ -2,6 +2,12 @@
 
 INSTITUTE is a full-stack learning management system built with Next.js, Prisma, Better Auth, Stripe, and a PostgreSQL database. It is designed to demonstrate production-minded engineering: role-based access, instructor course authoring, learner progress, payments, API validation, and test coverage around security-sensitive flows.
 
+## Live Demo
+
+- App: [https://institute-learning-platform.netlify.app](https://institute-learning-platform.netlify.app)
+- API docs: [https://institute-learning-platform.netlify.app/api-docs](https://institute-learning-platform.netlify.app/api-docs)
+- OpenAPI JSON: [https://institute-learning-platform.netlify.app/api/openapi](https://institute-learning-platform.netlify.app/api/openapi)
+
 ## Highlights
 
 - Public course catalog with published-course filtering, course detail pages, and responsive learner-facing UI.
@@ -14,10 +20,12 @@ INSTITUTE is a full-stack learning management system built with Next.js, Prisma,
 
 ## API Documentation
 
-Run the app locally and open:
+The app serves its own OpenAPI document and an interactive Swagger UI for the app-owned API surface:
 
-- Swagger UI: [http://localhost:3000/api-docs](http://localhost:3000/api-docs)
-- OpenAPI JSON: [http://localhost:3000/api/openapi](http://localhost:3000/api/openapi)
+- Live Swagger UI: [https://institute-learning-platform.netlify.app/api-docs](https://institute-learning-platform.netlify.app/api-docs)
+- Live OpenAPI JSON: [https://institute-learning-platform.netlify.app/api/openapi](https://institute-learning-platform.netlify.app/api/openapi)
+- Local Swagger UI: [http://localhost:3000/api-docs](http://localhost:3000/api-docs)
+- Local OpenAPI JSON: [http://localhost:3000/api/openapi](http://localhost:3000/api/openapi)
 
 The public landing navbar also includes a subtle `API` link for visitor access.
 
