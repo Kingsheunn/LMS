@@ -1,7 +1,7 @@
 {
-  "name": "Lightweight LMS",
-  "short_name": "LMS",
-  "description": "A mobile-first, offline-friendly learning platform",
+  "name": "INSTITUTE",
+  "short_name": "INSTITUTE",
+  "description": "A modern learning platform for courses, instructors, and learners.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#ffffff",

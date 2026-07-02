@@ -9,25 +9,38 @@ import { prisma } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
 
+async function getFeaturedCourses() {
+  try {
+    return await prisma.course.findMany({
+      where: {
+        published: true,
+      },
+      include: {
+        category: true,
+        instructor: true,
+      },
+      orderBy: [
+        {
+          isBestseller: "desc",
+        },
+        {
+          createdAt: "desc",
+        },
+      ],
+      take: 3,
+    });
+  } catch (error) {
+    if (process.env.NODE_ENV === "production") {
+      console.error("Failed to load featured courses", error);
+    } else {
+      console.warn("Featured courses unavailable; rendering homepage empty state.");
+    }
+    return [];
+  }
+}
+
 export default async function Home() {
-  const featuredCourses = await prisma.course.findMany({
-    where: {
-      published: true,
-    },
-    include: {
-      category: true,
-      instructor: true,
-    },
-    orderBy: [
-      {
-        isBestseller: "desc",
-      },
-      {
-        createdAt: "desc",
-      },
-    ],
-    take: 3,
-  });
+  const featuredCourses = await getFeaturedCourses();
 
   const courses = featuredCourses.map((course) => ({
     id: course.id,
@@ -43,7 +56,7 @@ export default async function Home() {
   }));
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC]">
+    <div className="min-h-screen bg-[#F8FAFC] transition-colors dark:bg-slate-950">
       <Header />
       
       <main>
@@ -53,8 +66,8 @@ export default async function Home() {
         <section id="courses" className="py-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <FadeInSection>
             <div className="text-center mb-16">
-              <h2 className="text-3xl md:text-4xl font-bold text-slate-900 mb-4">Featured Courses</h2>
-              <p className="text-slate-600 max-w-2xl mx-auto">
+              <h2 className="text-3xl md:text-4xl font-bold text-slate-900 mb-4 dark:text-white">Featured Courses</h2>
+              <p className="text-slate-600 max-w-2xl mx-auto dark:text-slate-300">
                 Explore our top-rated courses designed by industry experts to help you master new skills.
               </p>
             </div>
@@ -67,9 +80,9 @@ export default async function Home() {
               </FadeInSection>
             ))}
             {courses.length === 0 && (
-              <div className="col-span-full rounded-xl border border-dashed border-slate-300 bg-white p-10 text-center">
-                <h3 className="text-xl font-bold text-slate-900">Courses are being prepared</h3>
-                <p className="mx-auto mt-2 max-w-xl text-sm text-slate-600">
+              <div className="col-span-full rounded-xl border border-dashed border-slate-300 bg-white p-10 text-center dark:border-slate-700 dark:bg-slate-900">
+                <h3 className="text-xl font-bold text-slate-900 dark:text-white">Courses are being prepared</h3>
+                <p className="mx-auto mt-2 max-w-xl text-sm text-slate-600 dark:text-slate-300">
                   Published courses will appear here as soon as instructors complete review.
                 </p>
               </div>
@@ -80,19 +93,19 @@ export default async function Home() {
            <FadeInSection delay={300}>
              <div className="flex justify-center mt-12 space-x-2">
               <div className="w-8 h-1.5 bg-[#0f4c5c] rounded-full"></div>
-              <div className="w-2 h-1.5 bg-slate-300 rounded-full"></div>
-              <div className="w-2 h-1.5 bg-slate-300 rounded-full"></div>
+              <div className="w-2 h-1.5 bg-slate-300 rounded-full dark:bg-slate-700"></div>
+              <div className="w-2 h-1.5 bg-slate-300 rounded-full dark:bg-slate-700"></div>
              </div>
            </FadeInSection>
         </section>
 
         {/* Instructors Section */}
-        <section id="instructors" className="py-20 bg-[#F1F5F9]">
+        <section id="instructors" className="py-20 bg-[#F1F5F9] transition-colors dark:bg-slate-900">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <FadeInSection>
               <div className="text-center mb-16">
-                <h2 className="text-3xl md:text-4xl font-bold text-slate-900 mb-4">Meet Our Expert Instructors</h2>
-                <p className="text-slate-600 max-w-2xl mx-auto">
+                <h2 className="text-3xl md:text-4xl font-bold text-slate-900 mb-4 dark:text-white">Meet Our Expert Instructors</h2>
+                <p className="text-slate-600 max-w-2xl mx-auto dark:text-slate-300">
                   Learn from the best. Our instructors are industry leaders passionate about sharing their knowledge.
                 </p>
               </div>
