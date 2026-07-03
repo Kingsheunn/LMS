@@ -6,7 +6,6 @@ INSTITUTE is a full-stack learning management system built with Next.js, Prisma,
 
 - App: [https://institute-learning-platform.netlify.app](https://institute-learning-platform.netlify.app)
 - API docs: [https://institute-learning-platform.netlify.app/api-docs](https://institute-learning-platform.netlify.app/api-docs)
-- OpenAPI JSON: [https://institute-learning-platform.netlify.app/api/openapi](https://institute-learning-platform.netlify.app/api/openapi)
 
 ## Highlights
 
@@ -23,7 +22,7 @@ INSTITUTE is a full-stack learning management system built with Next.js, Prisma,
 The app serves its own OpenAPI document and an interactive Swagger UI for the app-owned API surface:
 
 - Live Swagger UI: [https://institute-learning-platform.netlify.app/api-docs](https://institute-learning-platform.netlify.app/api-docs)
-- Live OpenAPI JSON: [https://institute-learning-platform.netlify.app/api/openapi](https://institute-learning-platform.netlify.app/api/openapi)
+- Machine-readable OpenAPI JSON: [https://institute-learning-platform.netlify.app/api/openapi](https://institute-learning-platform.netlify.app/api/openapi)
 - Local Swagger UI: [http://localhost:3000/api-docs](http://localhost:3000/api-docs)
 - Local OpenAPI JSON: [http://localhost:3000/api/openapi](http://localhost:3000/api/openapi)
 
