@@ -67,6 +67,16 @@ npm run dev
 
 Open [http://localhost:3000](http://localhost:3000).
 
+## Demo data
+
+For a local development database, set `SEED_ADMIN_PASSWORD` and
+`SEED_INSTRUCTOR_PASSWORD` to unique passwords in your ignored `.env` file.
+`SEED_ADMIN_EMAIL` defaults to `admin@example.com`.
+
+Run `npx prisma db seed` after configuring the database. The seed creates
+privileged demo accounts and replaces demo course content, so use a dedicated
+development database. It stops before database writes if either password is missing.
+
 ## Verification
 
 Use the project verification script before shipping changes:

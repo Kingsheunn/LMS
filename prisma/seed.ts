@@ -161,9 +161,16 @@ async function upsertDemoCourse({
 }
 
 async function main() {
+  const adminPassword = process.env.SEED_ADMIN_PASSWORD;
+  const instructorPassword = process.env.SEED_INSTRUCTOR_PASSWORD;
+
+  if (!adminPassword || !instructorPassword) {
+    throw new Error("Set SEED_ADMIN_PASSWORD and SEED_INSTRUCTOR_PASSWORD before seeding.");
+  }
+
   const admin = await ensureAuthUser({
-    email: "akinwaleseun424@gmail.com",
-    password: "bye-bye!!",
+    email: process.env.SEED_ADMIN_EMAIL || "admin@example.com",
+    password: adminPassword,
     name: "Akinwale Seun",
     role: "ADMIN",
     isApproved: true,
@@ -173,7 +180,7 @@ async function main() {
 
   const instructor = await ensureAuthUser({
     email: "instructor@institute.local",
-    password: "instructor-demo-123",
+    password: instructorPassword,
     name: "Ada Morgan",
     role: "INSTRUCTOR",
     isApproved: true,
