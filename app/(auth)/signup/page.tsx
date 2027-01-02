@@ -51,8 +51,8 @@ function SignUpContent() {
         return;
       }
 
-      toast.success("Account created successfully. Please sign in.");
-      router.push("/sign-in");
+      toast.success("Account created. Check your email for a verification link.");
+      router.push(`/verify?email=${encodeURIComponent(email)}`);
     } catch (error: unknown) {
       const message = error instanceof Error ? error.message : "Failed to create account";
       toast.error(message);

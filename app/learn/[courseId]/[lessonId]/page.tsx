@@ -1,12 +1,14 @@
 import { prisma } from "@/lib/db";
-import { requireUser } from "@/lib/auth-utils";
+import { getUser } from "@/lib/auth-utils";
 import { VideoPlayer } from "@/components/player/video-player";
 import { LessonSidebar } from "@/components/player/lesson-sidebar";
 import { MarkCompleteButton } from "@/components/player/mark-complete-button";
 import { Button } from "@/components/ui/button";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import Link from "next/link";
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
+import { canReadLesson, getCourseCompletionDate, isHttpResource } from "@/lib/learner-course";
+import { LessonComments } from "@/components/course/learner-feedback";
 import { buildLessonNavigation, buildModulesWithProgress } from "@/lib/lesson-navigation";
 
 export default async function LessonPage({
@@ -14,7 +16,7 @@ export default async function LessonPage({
 }: {
   params: Promise<{ courseId: string; lessonId: string }>;
 }) {
-  const user = await requireUser();
+  const user = await getUser();
   const { courseId, lessonId } = await params;
 
   const course = await prisma.course.findUnique({
@@ -23,6 +25,7 @@ export default async function LessonPage({
       modules: {
         include: {
           lessons: {
+            include: { attachments: true },
             orderBy: {
               order: "asc",
             },
@@ -35,47 +38,53 @@ export default async function LessonPage({
     },
   });
 
-  if (!course) {
-    return <div>Course not found</div>;
-  }
-
-  // Verify enrollment
-  const enrollment = await prisma.enrollment.findUnique({
-    where: {
-      userId_courseId: {
-        userId: user.id,
-        courseId: courseId,
-      },
-    },
-  });
-
-  if (!enrollment) {
+  if (!course) notFound();
+  const lessons = course.modules.flatMap((module) => module.lessons);
+  const currentLesson = lessons.find((lesson) => lesson.id === lessonId);
+  if (!currentLesson) notFound();
+  const enrollment = user ? await prisma.enrollment.findUnique({
+    where: { userId_courseId: { userId: user.id, courseId } },
+  }) : null;
+  const canReadAll = !!enrollment || user?.role === "ADMIN" || user?.id === course.instructorId;
+  if (!canReadLesson({ course, user, isFree: currentLesson.isFree, isEnrolled: !!enrollment })) {
     redirect(`/course/${courseId}`);
   }
 
-  const currentLesson = course.modules
-    .flatMap((m) => m.lessons)
-    .find((l) => l.id === lessonId);
-
-  if (!currentLesson) {
-    return <div>Lesson not found</div>;
-  }
-
-  const userProgress = await prisma.progress.findMany({
+  const userProgress = user && enrollment ? await prisma.progress.findMany({
     where: {
       userId: user.id,
       lessonId: {
-        in: course.modules.flatMap((m) => m.lessons.map((lesson) => lesson.id)),
+        in: lessons.map((lesson) => lesson.id),
       },
     },
     select: {
       lessonId: true,
+      completedAt: true,
     },
-  });
+  }) : [];
   const completedLessonIds = new Set(userProgress.map((progress) => progress.lessonId));
   const modulesWithProgress = buildModulesWithProgress(course.modules, completedLessonIds);
-  const navigation = buildLessonNavigation(course.modules, lessonId);
+  const navigation = buildLessonNavigation(canReadAll ? course.modules : course.modules.map((module) => ({ ...module, lessons: module.lessons.filter((lesson) => lesson.isFree) })), lessonId);
   const isCurrentLessonCompleted = completedLessonIds.has(lessonId);
+  const completedAt = getCourseCompletionDate(lessons.map((lesson) => lesson.id), userProgress);
+  const comments = user && canReadAll ? await prisma.comment.findMany({
+    where: { lessonId, parentId: null },
+    include: { user: { select: { name: true } }, replies: { include: { user: { select: { name: true } } }, orderBy: { createdAt: "asc" } } },
+    orderBy: { createdAt: "desc" },
+  }) : [];
+  const freeLessonIds = new Set(lessons.filter((lesson) => lesson.isFree).map((lesson) => lesson.id));
+  const visibleModules = modulesWithProgress.map((module) => ({
+    ...module,
+    lessons: module.lessons.map((lesson) => ({
+      ...lesson,
+      isLocked: !canReadAll && !freeLessonIds.has(lesson.id),
+    })),
+  }));
+  const resources = [
+    ...(currentLesson.pdfUrl ? [{ id: "pdf", name: "Open lesson PDF", url: currentLesson.pdfUrl }] : []),
+    ...currentLesson.attachments,
+  ].filter((resource) => isHttpResource(resource.url));
+
 
   return (
     <div className="flex flex-col h-screen bg-background">
@@ -83,7 +92,7 @@ export default async function LessonPage({
       <header className="h-16 border-b border-border/50 flex items-center px-4 justify-between bg-card/50 backdrop-blur-sm z-10">
         <div className="flex items-center gap-4">
           <Button variant="ghost" size="icon" asChild>
-            <Link href="/dashboard">
+            <Link href={`/course/${courseId}`} aria-label="Back to course">
               <ChevronLeft className="h-5 w-5" />
             </Link>
           </Button>
@@ -93,11 +102,10 @@ export default async function LessonPage({
           </div>
         </div>
         <div className="flex items-center gap-2">
-          <MarkCompleteButton
-            courseId={courseId}
-            lessonId={lessonId}
-            isCompleted={isCurrentLessonCompleted}
-          />
+          {enrollment ? (
+            <MarkCompleteButton courseId={courseId} lessonId={lessonId} isCompleted={isCurrentLessonCompleted} />
+          ) : <Link href={`/course/${courseId}`} className="text-sm underline">Enroll to save progress</Link>}
+          {enrollment && completedAt && <Link href={`/course/${courseId}/certificate`} className="text-sm underline">View certificate</Link>}
         </div>
       </header>
 
@@ -138,6 +146,15 @@ export default async function LessonPage({
               <p className="text-muted-foreground leading-relaxed">
                 {currentLesson.content || "No content available for this lesson."}
               </p>
+              {resources.length > 0 && (
+                <section className="space-y-2" aria-labelledby="resources-heading">
+                  <h2 id="resources-heading" className="text-lg font-semibold">Lesson resources</h2>
+                  <ul className="space-y-2 text-sm">
+                    {resources.map((resource) => <li key={resource.id}><a href={resource.url} target="_blank" rel="noopener noreferrer" className="underline">{resource.name}</a></li>)}
+                  </ul>
+                </section>
+              )}
+              {user && canReadAll && <LessonComments lessonId={lessonId} comments={comments} />}
             </div>
           </div>
         </div>
@@ -146,7 +163,7 @@ export default async function LessonPage({
         <div className="w-80 hidden lg:block h-full">
           <LessonSidebar 
             courseId={courseId} 
-            modules={modulesWithProgress} 
+            modules={visibleModules}
             currentLessonId={lessonId} 
           />
         </div>

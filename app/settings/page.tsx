@@ -1,8 +1,9 @@
 import { requireUser } from "@/lib/auth-utils";
+import { Suspense } from "react";
 import { ProfileForm } from "@/components/settings/profile-form";
 import { SecurityForm } from "@/components/settings/security-form";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { BillingHistory } from "@/components/settings/billing-history";
 
 export default async function SettingsPage() {
   const user = await requireUser();
@@ -43,17 +44,9 @@ export default async function SettingsPage() {
         </TabsContent>
 
         <TabsContent value="billing">
-          <Card>
-            <CardHeader>
-              <CardTitle>Billing Information</CardTitle>
-              <CardDescription>Manage your billing details and invoices.</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="text-center py-8 text-muted-foreground">
-                Billing integration coming soon.
-              </div>
-            </CardContent>
-          </Card>
+          <Suspense fallback={<p role="status" className="text-sm text-muted-foreground">Loading billing history...</p>}>
+            <BillingHistory userId={user.id} />
+          </Suspense>
         </TabsContent>
       </Tabs>
     </div>

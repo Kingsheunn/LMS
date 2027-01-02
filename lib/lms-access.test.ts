@@ -80,4 +80,11 @@ describe("lms access helpers", () => {
       }),
     });
   });
+
+  it("does not grant discussion access solely from a public preview", async () => {
+    findFirst.mockResolvedValueOnce(null);
+    const { findAccessibleLessonById } = await import("./lms-access");
+    await findAccessibleLessonById({ lessonId: "lesson-1", user: { id: "student-1", role: "STUDENT" }, allowPreview: false });
+    expect(findFirst.mock.calls[0][0].where.OR).not.toEqual(expect.arrayContaining([expect.objectContaining({ isFree: true })]));
+  });
 });

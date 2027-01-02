@@ -42,6 +42,7 @@ interface CourseInfoFormProps {
 
 export function CourseInfoForm({ course, categories, publishBlockers }: CourseInfoFormProps) {
   const [loading, setLoading] = useState(false);
+  const [uploading, setUploading] = useState(false);
   const router = useRouter();
   const [formData, setFormData] = useState({
     title: course.title,
@@ -56,6 +57,35 @@ export function CourseInfoForm({ course, categories, publishBlockers }: CourseIn
     isBestseller: course.isBestseller,
     published: course.published,
   });
+
+  const [previousPublished, setPreviousPublished] = useState(course.published);
+  if (previousPublished !== course.published) {
+    setPreviousPublished(course.published);
+    setFormData((current) => ({ ...current, published: course.published }));
+  }
+
+  async function uploadThumbnail(file?: File) {
+    if (!file) return;
+    if (file.size > 4 * 1024 * 1024) {
+      toast.error("Image must be 4 MB or smaller");
+      return;
+    }
+    setUploading(true);
+    try {
+      const body = new FormData();
+      body.set("file", file);
+      const response = await fetch(`/api/courses/${course.id}/thumbnail`, { method: "POST", body });
+      if (!response.ok) throw new Error(await response.text());
+      const uploaded = await response.json();
+      setFormData((current) => ({ ...current, thumbnail: uploaded.thumbnail }));
+      toast.success("Thumbnail saved");
+      router.refresh();
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Could not upload image");
+    } finally {
+      setUploading(false);
+    }
+  }
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const { id, value } = e.target;
@@ -114,7 +144,7 @@ export function CourseInfoForm({ course, categories, publishBlockers }: CourseIn
   return (
     <div className="space-y-8">
       <div className="flex items-center justify-end">
-        <Button onClick={handleSubmit} disabled={loading}>
+        <Button onClick={handleSubmit} disabled={loading || uploading}>
           {loading ? (
             <>
               <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -215,7 +245,7 @@ export function CourseInfoForm({ course, categories, publishBlockers }: CourseIn
         </div>
         <div className="space-y-6">
           <div className="grid gap-2">
-            <Label>Course Thumbnail</Label>
+            <Label htmlFor="thumbnail-file">Course Thumbnail</Label>
             <div className="aspect-video bg-muted rounded-lg border-2 border-dashed border-border/50 flex items-center justify-center relative overflow-hidden group">
               {formData.thumbnail ? (
                 <Image src={formData.thumbnail} alt="Thumbnail" fill className="object-cover" />
@@ -225,14 +255,19 @@ export function CourseInfoForm({ course, categories, publishBlockers }: CourseIn
                   <p className="text-sm text-muted-foreground">No thumbnail uploaded</p>
                 </div>
               )}
-              <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                <Button variant="secondary" size="sm" type="button">
-                  Change Image
-                </Button>
-              </div>
             </div>
-            <p className="text-xs text-muted-foreground text-center">
-              Image upload functionality coming soon.
+            <Input
+              id="thumbnail-file"
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              disabled={loading || uploading}
+              onChange={(event) => {
+                void uploadThumbnail(event.currentTarget.files?.[0]);
+                event.currentTarget.value = "";
+              }}
+            />
+            <p className="text-xs text-muted-foreground" aria-live="polite">
+              {uploading ? "Uploading image..." : "JPEG, PNG or WebP, up to 4 MB."}
             </p>
           </div>
           <div className="space-y-4 rounded-lg border border-border/50 p-4">

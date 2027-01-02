@@ -11,6 +11,9 @@ import { InstructorBio } from "@/components/course/instructor-bio";
 import { notFound } from "next/navigation";
 import { canViewCourseDetail } from "@/lib/course-visibility";
 import { buildCourseFacts } from "@/lib/course-display";
+import { WishlistButton } from "@/components/course/wishlist-button";
+import { CourseReviews } from "@/components/course/learner-feedback";
+import { getCourseCompletionDate } from "@/lib/learner-course";
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const { id } = await params;
@@ -53,7 +56,8 @@ export default async function CourseDetailsPage({
       category: true,
       reviews: {
         select: {
-          rating: true,
+          id: true, rating: true, comment: true, userId: true,
+          user: { select: { name: true } },
         },
       },
       enrollments: {
@@ -89,6 +93,9 @@ export default async function CourseDetailsPage({
     : null;
 
   const isEnrolled = !!enrollment;
+  const saved = userId && course.published ? await prisma.wishlist.findUnique({
+    where: { userId_courseId: { userId, courseId } }, select: { id: true },
+  }) : null;
 
   const instructorCourseCount = await prisma.course.count({
     where: {
@@ -104,6 +111,13 @@ export default async function CourseDetailsPage({
     year: "numeric",
   });
   const firstLessonId = course.modules[0]?.lessons[0]?.id;
+  const previewLessonId = course.modules.flatMap((module) => module.lessons).find((lesson) => lesson.isFree)?.id;
+  const playLessonId = isEnrolled ? firstLessonId : previewLessonId;
+  const lessonIds = course.modules.flatMap((module) => module.lessons.map((lesson) => lesson.id));
+  const completedAt = userId && enrollment ? getCourseCompletionDate(lessonIds, await prisma.progress.findMany({
+    where: { userId, lessonId: { in: lessonIds } }, select: { lessonId: true, completedAt: true },
+  })) : null;
+
 
   return (
     <div className="min-h-screen bg-background pb-20">
@@ -197,7 +211,7 @@ export default async function CourseDetailsPage({
             </div>
 
             {/* Curriculum */}
-            <Curriculum modules={course.modules} isEnrolled={isEnrolled} />
+            <Curriculum courseId={courseId} modules={course.modules} isEnrolled={isEnrolled || user?.role === "ADMIN" || user?.id === course.instructorId} />
 
             {/* Instructor */}
             <InstructorBio
@@ -211,6 +225,7 @@ export default async function CourseDetailsPage({
                 courses: facts.instructorCourseCount,
               }}
             />
+            <CourseReviews courseId={courseId} userId={userId} canReview={isEnrolled} reviews={course.reviews} />
           </div>
 
           {/* Sidebar */}
@@ -232,11 +247,11 @@ export default async function CourseDetailsPage({
                     </div>
                   )}
                   {/* Play Overlay */}
-                  <div className="absolute inset-0 flex items-center justify-center bg-black/20 group hover:bg-black/30 transition-colors cursor-pointer">
+                  {playLessonId && <Link href={`/learn/${courseId}/${playLessonId}`} aria-label={isEnrolled ? "Continue learning" : "Watch free preview"} className="absolute inset-0 flex items-center justify-center bg-black/20 group hover:bg-black/30 transition-colors">
                     <div className="h-16 w-16 rounded-full bg-white/90 flex items-center justify-center shadow-xl backdrop-blur-sm transition-transform hover:scale-110">
                       <div className="w-0 h-0 border-t-[10px] border-t-transparent border-l-[18px] border-l-primary border-b-[10px] border-b-transparent ml-1"></div>
                     </div>
-                  </div>
+                  </Link>}
                 </div>
                 
                 <div className="p-6 space-y-6">
@@ -259,6 +274,11 @@ export default async function CourseDetailsPage({
                     <EnrollButton courseId={course.id} price={effectivePrice} />
                   )}
 
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="text-sm text-muted-foreground">Save for later</span>
+                    <WishlistButton key={courseId} courseId={courseId} initialInWishlist={!!saved} />
+                  </div>
+                  {completedAt && <Button variant="outline" className="w-full" asChild><Link href={`/course/${courseId}/certificate`}>View certificate</Link></Button>}
                   <div className="space-y-3 text-sm text-muted-foreground">
                     <p className="font-medium text-foreground">This course includes:</p>
                     <div className="flex items-center gap-2">
