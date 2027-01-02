@@ -52,6 +52,7 @@ function SortableModule({
   id,
   onAddLesson,
   onMoveLesson,
+  onEditModule,
   onSelectLesson,
   selectedLessonId,
   isSaving,
@@ -61,13 +62,14 @@ function SortableModule({
   id: string;
   onAddLesson: (moduleId: string, title: string) => Promise<void>;
   onMoveLesson: (moduleId: string, lessonId: string, direction: "up" | "down") => Promise<void>;
+  onEditModule: (module: Module, action: "rename" | "delete") => Promise<void>;
   onSelectLesson: (lesson: Lesson) => void;
   selectedLessonId: string | null;
   isSaving: boolean;
   isApproved: boolean;
 }) {
   const [lessonTitle, setLessonTitle] = useState("");
-  const { attributes, listeners, setNodeRef, transform, transition } = useSortable({ id });
+  const { attributes, listeners, setNodeRef, transform, transition } = useSortable({ id, disabled: !isApproved || isSaving });
 
   const style = {
     transform: CSS.Transform.toString(transform),
@@ -87,16 +89,16 @@ function SortableModule({
   return (
     <div ref={setNodeRef} style={style} className="bg-card border border-border/50 rounded-lg mb-4 shadow-sm">
       <div className="flex items-center p-4 border-b border-border/50 bg-muted/30">
-        <div {...attributes} {...listeners} className="cursor-grab mr-2 hover:bg-muted p-1 rounded">
+        <div {...attributes} {...listeners} aria-label={`Move module ${module.title}`} className="cursor-grab mr-2 hover:bg-muted p-1 rounded">
           <GripVertical className="h-5 w-5 text-muted-foreground" />
         </div>
         <h3 className="font-semibold text-lg flex-1">{module.title}</h3>
         <div className="flex items-center gap-2">
-          <Button variant="ghost" size="icon" className="h-8 w-8" disabled>
+          <Button type="button" variant="ghost" size="icon" className="h-11 w-11 sm:h-10 sm:w-10" disabled={!isApproved || isSaving} onClick={() => onEditModule(module, "rename")}>
             <Edit2 className="h-4 w-4" />
             <span className="sr-only">Edit module</span>
           </Button>
-          <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:text-destructive" disabled>
+          <Button type="button" variant="ghost" size="icon" className="h-11 w-11 sm:h-10 sm:w-10 text-destructive hover:text-destructive" disabled={!isApproved || isSaving} onClick={() => onEditModule(module, "delete")}>
             <Trash2 className="h-4 w-4" />
             <span className="sr-only">Delete module</span>
           </Button>
@@ -200,6 +202,7 @@ export function CurriculumEditor({
   );
 
   async function handleDragEnd(event: DragEndEvent) {
+    if (!isApproved || savingKey) return;
     const { active, over } = event;
 
     if (over && active.id !== over.id) {
@@ -228,6 +231,37 @@ export function CurriculumEditor({
       } finally {
         setSavingKey(null);
       }
+    }
+  }
+
+  async function editModule(courseModule: Module, action: "rename" | "delete") {
+    if (!isApproved || savingKey) return;
+    const title = action === "rename" ? window.prompt("Module title", courseModule.title)?.trim() : null;
+    if (action === "rename" && title == null) return;
+    if (action === "rename" && (!title || title.length > 200)) {
+      toast.error("Enter a module title of 1–200 characters");
+      return;
+    }
+    if (action === "rename" && title === courseModule.title) return;
+    if (action === "delete" && !window.confirm(`Delete “${courseModule.title}” and all its lessons? This also unpublishes the course.`)) return;
+    setSavingKey(courseModule.id);
+    try {
+      const response = await fetch(`/api/courses/${courseId}/modules/${courseModule.id}`, {
+        method: action === "delete" ? "DELETE" : "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: action === "rename" ? JSON.stringify({ title }) : undefined,
+      });
+      if (!response.ok) throw new Error(await response.text());
+      const updated = action === "rename" ? await response.json() : null;
+      onModulesChange(action === "delete"
+        ? modules.filter((item) => item.id !== courseModule.id)
+        : modules.map((item) => item.id === courseModule.id ? { ...item, title: updated.title } : item));
+      toast.success(action === "delete" ? "Module deleted. Course unpublished." : "Module renamed");
+      router.refresh();
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Could not update module");
+    } finally {
+      setSavingKey(null);
     }
   }
 
@@ -358,9 +392,9 @@ export function CurriculumEditor({
             value={moduleTitle}
             onChange={(event) => setModuleTitle(event.target.value)}
             placeholder="New module title"
-            disabled={!isApproved || savingKey === "module"}
+            disabled={!isApproved || savingKey !== null}
           />
-          <Button onClick={addModule} disabled={!isApproved || savingKey === "module"}>
+          <Button onClick={addModule} disabled={!isApproved || savingKey !== null}>
             {savingKey === "module" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
             <span className="sr-only">Add module</span>
           </Button>
@@ -386,9 +420,10 @@ export function CurriculumEditor({
                 module={courseModule}
                 onAddLesson={addLesson}
                 onMoveLesson={moveLesson}
+                onEditModule={editModule}
                 onSelectLesson={onSelectLesson}
                 selectedLessonId={selectedLessonId}
-                isSaving={savingKey === courseModule.id || savingKey === `lesson-order-${courseModule.id}`}
+                isSaving={savingKey !== null}
                 isApproved={isApproved}
               />
             ))}

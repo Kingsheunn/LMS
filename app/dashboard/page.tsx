@@ -5,9 +5,15 @@ import { DashboardStats } from "@/components/dashboard/dashboard-stats";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
+import { WishlistButton } from "@/components/course/wishlist-button";
 
 export default async function DashboardPage() {
   const user = await requireUser();
+  const savedCourses = await prisma.wishlist.findMany({
+    where: { userId: user.id, course: { published: true } },
+    include: { course: { select: { id: true, title: true } } },
+    orderBy: { createdAt: "desc" },
+  });
 
   const enrollments = await prisma.enrollment.findMany({
     where: {
@@ -159,6 +165,18 @@ export default async function DashboardPage() {
             })}
           </div>
         )}
+        <section className="mt-10 space-y-4" aria-labelledby="saved-courses-heading">
+          <h2 id="saved-courses-heading" className="text-2xl font-bold">Saved courses</h2>
+          {!savedCourses.length && <p className="text-muted-foreground">Save courses from their details page to find them here.</p>}
+          <ul className="divide-y divide-border">
+            {savedCourses.map(({ course }) => (
+              <li key={course.id} className="flex items-center justify-between gap-4 py-3">
+                <Link href={`/course/${course.id}`} className="font-medium underline-offset-4 hover:underline">{course.title}</Link>
+                <WishlistButton courseId={course.id} initialInWishlist />
+              </li>
+            ))}
+          </ul>
+        </section>
       </div>
     </div>
   );

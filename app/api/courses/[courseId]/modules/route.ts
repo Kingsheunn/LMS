@@ -5,7 +5,7 @@ import { z } from "zod";
 import { assertApprovedInstructorCourseOwner } from "@/lib/lms-access";
 
 const moduleSchema = z.object({
-  title: z.string().min(1),
+  title: z.string().trim().min(1).max(200),
 }).strict();
 
 const reorderModulesSchema = z

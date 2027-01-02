@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -36,7 +36,9 @@ export function LessonEditor({
     isFree: false,
   });
 
-  useEffect(() => {
+  const [previousLesson, setPreviousLesson] = useState<Lesson | null>(null);
+  if (previousLesson !== lesson) {
+    setPreviousLesson(lesson);
     setAttachments(lesson?.attachments ?? []);
     setNewAttachment({ name: "", url: "" });
     setFormData({
@@ -47,7 +49,7 @@ export function LessonEditor({
       durationSeconds: lesson?.durationSeconds ?? 0,
       isFree: lesson?.isFree ?? false,
     });
-  }, [lesson]);
+  }
 
   if (!lesson) {
     return (

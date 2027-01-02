@@ -6,15 +6,19 @@ import { z } from "zod";
 const signUpSchema = z
   .object({
     email: z.string().email(),
-    password: z.string().min(1),
-    name: z.string().min(1),
+    password: z.string().min(8).max(128),
+    name: z.string().trim().min(1).max(200),
     role: z.enum(["STUDENT", "INSTRUCTOR"]).optional(),
   })
   .strict();
 
 export async function POST(req: NextRequest) {
   try {
-    const parsed = signUpSchema.safeParse(await req.json());
+    const origin = req.headers.get("Origin");
+    if (origin && origin !== new URL(req.url).origin) {
+      return NextResponse.json({ error: "Invalid origin" }, { status: 403 });
+    }
+    const parsed = signUpSchema.safeParse(await req.json().catch(() => null));
     if (!parsed.success) {
       return NextResponse.json(
         { error: "Invalid sign-up payload" },
@@ -25,10 +29,12 @@ export async function POST(req: NextRequest) {
 
     // Create user with better-auth
     const result = await auth.api.signUpEmail({
+      headers: req.headers,
       body: {
         email,
         password,
         name,
+        callbackURL: "/verify?verified=1",
       },
     });
 
@@ -53,10 +59,10 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ success: true, user: result.user });
   } catch (error: unknown) {
-    console.error("Sign up error:", error);
-    const message = error instanceof Error ? error.message : "Failed to create account";
     return NextResponse.json(
-      { error: message },
+      { error: error instanceof Error && error.message === "User already exists"
+          ? "An account already exists. Sign in or reset your password."
+          : "Could not create account. Try again or sign in if you already registered." },
       { status: 500 }
     );
   }

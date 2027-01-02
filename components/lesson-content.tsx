@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import ReactMarkdown from "react-markdown";
 import { Button } from "@/components/ui/button";
 import { CheckCircle } from "lucide-react";
@@ -14,6 +14,11 @@ interface LessonContentProps {
   isCompleted: boolean;
 }
 
+function subscribeToCache(notify: () => void) {
+  window.addEventListener("storage", notify);
+  return () => window.removeEventListener("storage", notify);
+}
+
 export function LessonContent({
   courseId,
   lessonId,
@@ -21,7 +26,13 @@ export function LessonContent({
   initialTitle,
   isCompleted: initialIsCompleted,
 }: LessonContentProps) {
-  const [content, setContent] = useState<string | null>(initialContent);
+  const content = useSyncExternalStore(subscribeToCache, () => {
+    if (initialContent) return initialContent;
+    try {
+      const cached = JSON.parse(localStorage.getItem(`lesson-${lessonId}`) || "null");
+      return typeof cached?.content === "string" ? cached.content : null;
+    } catch { return null; }
+  }, () => initialContent);
   const [isCompleted, setIsCompleted] = useState(initialIsCompleted);
   const [loading, setLoading] = useState(false);
 
@@ -39,18 +50,6 @@ export function LessonContent({
         }));
       } catch (e) {
         console.error("Failed to cache lesson", e);
-      }
-    } else {
-      // No content from server (maybe offline?), try to load from cache
-      const cached = localStorage.getItem(cacheKey);
-      if (cached) {
-        try {
-          const parsed = JSON.parse(cached);
-          setContent(parsed.content);
-          toast.info("Loaded from offline cache");
-        } catch (e) {
-          console.error("Failed to load from cache", e);
-        }
       }
     }
   }, [lessonId, initialContent, initialTitle]);

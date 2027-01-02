@@ -1,12 +1,14 @@
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Badge } from "@/components/ui/badge";
 import { PlayCircle, Lock } from "lucide-react";
+import Link from "next/link";
+import { formatDurationFromSeconds } from "@/lib/course-display";
 
 interface Lesson {
   id: string;
   title: string;
   isFree: boolean;
-  duration?: string;
+  durationSeconds?: number | null;
 }
 
 interface Module {
@@ -18,9 +20,10 @@ interface Module {
 interface CurriculumProps {
   modules: Module[];
   isEnrolled: boolean;
+  courseId: string;
 }
 
-export function Curriculum({ modules, isEnrolled }: CurriculumProps) {
+export function Curriculum({ modules, isEnrolled, courseId }: CurriculumProps) {
   return (
     <div className="bg-card rounded-xl border border-border/50 shadow-sm overflow-hidden">
       <div className="p-6 border-b border-border/50">
@@ -50,7 +53,11 @@ export function Curriculum({ modules, isEnrolled }: CurriculumProps) {
                           <Lock className="h-4 w-4" />
                         )}
                       </div>
-                      <span className="text-sm font-medium group-hover:text-primary transition-colors">{lesson.title}</span>
+                      <span className="text-sm font-medium group-hover:text-primary transition-colors">
+                        {lesson.isFree || isEnrolled ? (
+                          <Link href={`/learn/${courseId}/${lesson.id}`} className="inline-flex min-h-11 items-center underline-offset-4 hover:underline">{lesson.title}</Link>
+                        ) : lesson.title}
+                      </span>
                     </div>
                     <div className="flex items-center gap-3">
                       {lesson.isFree && !isEnrolled && (
@@ -58,7 +65,7 @@ export function Curriculum({ modules, isEnrolled }: CurriculumProps) {
                           Preview
                         </Badge>
                       )}
-                      <span className="text-xs text-muted-foreground">{lesson.duration || "10:00"}</span>
+                      <span className="text-xs text-muted-foreground">{formatDurationFromSeconds(lesson.durationSeconds ?? 0)}</span>
                     </div>
                   </div>
                 ))}

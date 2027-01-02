@@ -235,3 +235,30 @@
 - Replaced the default Next.js README with an interviewer-oriented project overview and API docs links.
 - Verification passed: targeted OpenAPI tests, full tests, lint, typecheck, production build, HTTP smoke checks, and browser click-through from landing nav to Swagger UI.
 - Browser rendered Swagger UI with 0 console errors. One non-blocking browser warning was observed for Swagger CSS preload timing.
+
+## 2026-12-31 Complete the remaining LMS features
+
+User scope: fix the verification report blockers and finish its exposed features with the smallest implementation using the existing stack. Preserve existing accounts, data, and visual design; no broad refactor or new infrastructure.
+
+- [x] Update vulnerable dependencies and verify a clean dependency audit.
+- [x] Configure the production auth origin and provision the Stripe test webhook (activation requires deployment).
+- [ ] Configure an approved verified email sender and verify recovery/verification delivery.
+- [x] Connect password changes, email verification/resend, recovery, and billing history (real email delivery is pending).
+- [x] Complete free previews, learner resources, comments, reviews, and wishlists.
+- [x] Add authenticated, completion-gated printable certificates.
+- [x] Complete thumbnail upload and module rename/delete with owner checks.
+- [x] Run access-control and feature regression tests, full tests, lint, typecheck, build, and audit.
+- [ ] Verify the actual desktop/mobile interfaces and error/empty/success states.
+- [ ] Publish the verified commit, deploy, and exercise the live flows before signoff.
+
+Decisions: use existing UI components and auth-card styling; certificates are printable documents derived from existing enrollment/progress records; billing shows full enrollment history and genuine recent Stripe receipts without inventing historic amounts. Module deletion transactionally unpublishes the course. No live charges. The user selected Gmail; its dedicated app password must be entered locally before SMTP configuration and live delivery verification.
+
+Ownership: root integrates dependencies, providers, release and verification; focused agents own account, learner, and authoring files separately. No agent modifies package manifests, schema, or cloud settings.
+
+Verification baseline: commit `113ba94`; 37 tests in 18 files, lint, typecheck and production build passed. Live sign-in returned `INVALID_ORIGIN`; Stripe signing secret was absent; the full dependency audit reported 29 findings. This checklist is not complete until the new evidence is recorded.
+
+Current source evidence: `npm run verify` passes with 97 tests in 28 files, lint, typecheck and production build, including an isolated CI configuration with no production secrets. Fresh `npm audit` reports zero vulnerabilities. An independent diff review found two defects (password-change sign-out errors and dashboard wishlist initialization); both are fixed and browser-tested. Anti-slop, Ponytail and structural review found no remaining material defect in the scoped diff. Added pinned GitHub Actions verification and a tested incremental source-comment deferral gate; remote CI and branch protection are separate evidence.
+
+Browser evidence: 29 local production-build checks passed. These cover preview privacy, paid-access denial, actual sign-in, saved-course state, comments, reviews, resources, progress, certificates, billing, password changes and sign-out failure/retry, 390/768px settings overflow, module changes and actual Cloudinary upload. Stripe test Checkout creation succeeded; enrollment and duplicate handling used a signed synthetic webhook, not actual Stripe delivery. Disposable QA database records were removed and test checkouts expired. One 1-pixel QA image remains pending Cloudinary cleanup authorization because its connected app needs reauthentication.
+
+Remaining signoff: Gmail SMTP authentication and actual verification/reset delivery, final authenticated desktop/mobile coverage after deployment, hosted Stripe test payment/webhook/enrollment/receipt delivery, and deployment readback for the verified source. No schema migration or real payment was performed.

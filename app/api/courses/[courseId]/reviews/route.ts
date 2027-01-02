@@ -2,6 +2,12 @@ import { prisma } from "@/lib/db";
 import { auth } from "@/lib/auth";
 import { NextResponse } from "next/server";
 import { headers } from "next/headers";
+import { z } from "zod";
+
+const reviewSchema = z.object({
+  rating: z.number().int().min(1).max(5),
+  comment: z.string().trim().max(4000).optional().nullable(),
+}).strict();
 
 // Get reviews for a course
 export async function GET(
@@ -10,6 +16,9 @@ export async function GET(
 ) {
   try {
     const { courseId } = await params;
+
+    const course = await prisma.course.findUnique({ where: { id: courseId }, select: { published: true } });
+    if (!course?.published) return new NextResponse("Not Found", { status: 404 });
 
     const reviews = await prisma.review.findMany({
       where: {
@@ -60,11 +69,9 @@ export async function POST(
     }
 
     const { courseId } = await params;
-    const { rating, comment } = await req.json();
-
-    if (!rating || rating < 1 || rating > 5) {
-      return new NextResponse("Invalid rating", { status: 400 });
-    }
+    const parsed = reviewSchema.safeParse(await req.json());
+    if (!parsed.success) return new NextResponse("Invalid review", { status: 400 });
+    const { rating, comment } = parsed.data;
 
     // Check if user is enrolled
     const enrollment = await prisma.enrollment.findUnique({

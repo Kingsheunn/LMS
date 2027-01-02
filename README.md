@@ -1,6 +1,6 @@
 # INSTITUTE LMS
 
-INSTITUTE is a full-stack learning management system built with Next.js, Prisma, Better Auth, Stripe, and a PostgreSQL database. It is designed to demonstrate production-minded engineering: role-based access, instructor course authoring, learner progress, payments, API validation, and test coverage around security-sensitive flows.
+INSTITUTE is a learning management system built with Next.js, Prisma, Better Auth, Stripe, and PostgreSQL. It supports instructor course authoring, learner progress, payments, and role-based access.
 
 ## Live Demo
 
@@ -10,10 +10,11 @@ INSTITUTE is a full-stack learning management system built with Next.js, Prisma,
 ## Highlights
 
 - Public course catalog with published-course filtering, course detail pages, and responsive learner-facing UI.
-- Better Auth-backed sign-in, role handling, instructor approval, and admin user moderation.
-- Instructor dashboard for course creation, publish-readiness validation, curriculum editing, module/lesson ordering, attachments, and course deletion.
-- Learner workflows for enrollment, lesson navigation, progress completion, comments, reviews, wishlists, and enrolled-course views.
-- Stripe checkout and webhook handling for paid-course enrollment.
+- Account sign-in, password changes, email verification/resend, password recovery, instructor approval, and admin user moderation. Account emails require SMTP configuration.
+- Instructor course creation, publish-readiness validation, module rename/delete, curriculum ordering, lesson resources, thumbnail uploads, and course deletion.
+- Learner enrollment, free lesson previews, progress completion, PDFs/attachments, comments, reviews, and wishlists.
+- Printable completion certificates after an enrolled learner completes every lesson. Browser printing supports saving a PDF.
+- Stripe checkout and signed webhooks for paid-course enrollment, plus enrollment history and recent payment receipts in Settings.
 - Prisma-backed persistence with targeted tests for access control, publishing gates, checkout, progress, comments, attachments, and authoring APIs.
 - Interactive Swagger/OpenAPI docs for the app-owned API surface.
 
@@ -57,7 +58,9 @@ Set the required values in `.env`, especially:
 - `DATABASE_URL`
 - `BETTER_AUTH_SECRET` with at least 32 high-entropy characters
 - `BETTER_AUTH_URL`
-- Stripe keys if testing checkout
+- `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET` if testing checkout/webhooks
+- SMTP settings and `EMAIL_FROM` for account emails
+- Cloudinary cloud name and upload preset for image uploads
 
 Start the development server:
 
@@ -66,6 +69,28 @@ npm run dev
 ```
 
 Open [http://localhost:3000](http://localhost:3000).
+
+## Service configuration
+
+Set `BETTER_AUTH_URL` to the exact deployed origin, including `https://`, so browser sign-in and checkout return URLs use the current hostname. New passwords must contain 8–128 characters. Existing accounts can continue signing in without being forced to verify their email again.
+
+Account verification and reset links use SMTP. For Gmail, enable 2-Step Verification and create an app password, then configure:
+
+```dotenv
+SMTP_HOST=smtp.gmail.com
+SMTP_PORT=465
+SMTP_USER=your-address@gmail.com
+SMTP_PASS=your-app-password
+EMAIL_FROM="INSTITUTE <your-address@gmail.com>"
+```
+
+Keep these values in an ignored local environment file or the deployment's secret settings. Use the Gmail address authorized by the SMTP account as the sender. Port `587` uses STARTTLS; port `465` uses implicit TLS. Email delivery is unavailable until valid credentials are configured. Request a reset at `/forgot-password` or resend verification at `/verify`.
+
+For Stripe, use test keys during verification and register `/api/webhook/stripe` for `checkout.session.completed`. Save that endpoint's signing secret as `STRIPE_WEBHOOK_SECRET`; the Checkout API key and webhook secret are separate values. Settings shows the user's full enrollment history and their receipts among the latest 100 completed Stripe checkouts. Historical charge amounts come from Stripe, not current course prices.
+
+Thumbnail uploads use the Cloudinary cloud name and unsigned upload preset configured in `.env.example` (server-only `CLOUDINARY_CLOUD_NAME` and `CLOUDINARY_UPLOAD_PRESET` are also supported). Course uploads require approved instructor ownership or admin access and accept JPEG, PNG or WebP images up to 4 MiB.
+
+Certificates are available at `/course/{courseId}/certificate` to the enrolled account after all course lessons are complete. They show the completion date from saved progress and the enrollment ID as the certificate ID.
 
 ## Demo data
 
@@ -97,6 +122,6 @@ The current dependency audit target is zero known vulnerabilities:
 npm audit
 ```
 
-## Notes For Reviewers
+## Verification scope
 
-This project is intentionally more than a UI mockup. The interesting parts are the server-side authorization boundaries, publish-readiness enforcement, persisted authoring workflows, payment enrollment path, and tests around behavior that would be risky to leave implicit.
+The automated suite covers unit and route behavior, including access checks and provider failure paths. A passing suite does not establish live email delivery, image storage, or successful payment enrollment. Verify those configured services and the authenticated browser flows separately before a release.

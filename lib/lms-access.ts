@@ -96,22 +96,24 @@ export async function findAccessibleLessonForUser({
 export async function findAccessibleLessonById({
   lessonId,
   user,
+  allowPreview = true,
 }: {
   lessonId: string;
   user?: LmsUser | null;
+  allowPreview?: boolean;
 }) {
   return prisma.lesson.findFirst({
     where: {
       id: lessonId,
       OR: [
-        {
+        ...(allowPreview ? [{
           isFree: true,
           module: {
             course: {
               published: true,
             },
           },
-        },
+        }] : []),
         ...(user
           ? [
               {

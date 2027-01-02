@@ -111,6 +111,23 @@ export const openApiDocument: OpenApiDocument = {
     },
   ],
   paths: {
+    "/api/auth/sign-up": {
+      post: {
+        tags: ["User"],
+        summary: "Create a student or instructor account",
+        description: "Students are approved automatically. Instructor accounts require approval. A verification link is sent through the configured email provider; existing accounts are not forced to reverify.",
+        requestBody: jsonBody({ $ref: "#/components/schemas/SignUpInput" }),
+        responses: {
+          "200": jsonResponse("Account created.", {
+            type: "object",
+            properties: { success: { type: "boolean" }, user: { $ref: "#/components/schemas/User" } },
+          }),
+          "400": standardErrors["400"],
+          "403": { description: "Invalid request origin." },
+          "500": standardErrors["500"],
+        },
+      },
+    },
     "/api/courses": {
       get: {
         tags: ["Courses"],
@@ -198,6 +215,50 @@ export const openApiDocument: OpenApiDocument = {
         responses: {
           "200": jsonResponse("Module order saved.", { $ref: "#/components/schemas/Success" }),
           ...standardErrors,
+        },
+      },
+    },
+    "/api/courses/{courseId}/modules/{moduleId}": {
+      patch: {
+        tags: ["Curriculum"],
+        summary: "Rename a module in an instructor-owned course",
+        security: [{ sessionCookie: [] }],
+        parameters: [idParam("courseId", "Course ID."), idParam("moduleId", "Module ID.")],
+        requestBody: jsonBody({
+          type: "object", required: ["title"], additionalProperties: false,
+          properties: { title: { type: "string", minLength: 1, maxLength: 200, description: "Trimmed module title." } },
+        }),
+        responses: { "200": jsonResponse("Module renamed.", { $ref: "#/components/schemas/Module" }), ...standardErrors },
+      },
+      delete: {
+        tags: ["Curriculum"],
+        summary: "Delete a module and its lessons",
+        description: "Requires approved instructor ownership or administrator access. Deletion also unpublishes the course so its remaining curriculum can be reviewed.",
+        security: [{ sessionCookie: [] }],
+        parameters: [idParam("courseId", "Course ID."), idParam("moduleId", "Module ID.")],
+        responses: { "200": jsonResponse("Module deleted and course unpublished.", { $ref: "#/components/schemas/Success" }), ...standardErrors },
+      },
+    },
+    "/api/courses/{courseId}/thumbnail": {
+      post: {
+        tags: ["Courses"],
+        summary: "Upload a course thumbnail",
+        description: "Requires approved instructor ownership or administrator access. Accepts a JPEG, PNG or WebP image up to 4 MiB and saves its Cloudinary URL on the course.",
+        security: [{ sessionCookie: [] }],
+        parameters: [idParam("courseId", "Course ID.")],
+        requestBody: {
+          required: true,
+          content: { "multipart/form-data": { schema: {
+            type: "object", required: ["file"],
+            properties: { file: { type: "string", format: "binary", description: "JPEG, PNG or WebP; maximum 4 MiB." } },
+          } } },
+        },
+        responses: {
+          "200": jsonResponse("Thumbnail uploaded.", { type: "object", properties: { thumbnail: { type: "string", format: "uri" } } }),
+          ...standardErrors,
+          "413": { description: "Upload exceeds the image or request size limit." },
+          "502": { description: "The image provider rejected the upload." },
+          "503": { description: "Image uploads are not configured." },
         },
       },
     },
@@ -523,6 +584,17 @@ export const openApiDocument: OpenApiDocument = {
           image: { type: "string", nullable: true },
           role: { type: "string", enum: ["ADMIN", "INSTRUCTOR", "STUDENT"] },
           isApproved: { type: "boolean" },
+        },
+      },
+      SignUpInput: {
+        type: "object",
+        required: ["name", "email", "password"],
+        additionalProperties: false,
+        properties: {
+          name: { type: "string", minLength: 1, maxLength: 200 },
+          email: { type: "string", format: "email" },
+          password: { type: "string", minLength: 8, maxLength: 128, writeOnly: true },
+          role: { type: "string", enum: ["STUDENT", "INSTRUCTOR"], default: "STUDENT" },
         },
       },
       Course: {

@@ -36,4 +36,27 @@ describe("openApiDocument", () => {
       })
     );
   });
+
+  it("documents module rename/delete and authenticated multipart thumbnail uploads", () => {
+    const modulePath = openApiDocument.paths["/api/courses/{courseId}/modules/{moduleId}"] as {
+      patch: { security: unknown }; delete: { security: unknown };
+    };
+    const thumbnailPath = openApiDocument.paths["/api/courses/{courseId}/thumbnail"] as {
+      post: { security: unknown; requestBody: { content: Record<string, unknown> }; responses: Record<string, unknown> };
+    };
+    expect(modulePath.patch.security).toEqual([{ sessionCookie: [] }]);
+    expect(modulePath.delete.security).toEqual([{ sessionCookie: [] }]);
+    expect(thumbnailPath.post.security).toEqual([{ sessionCookie: [] }]);
+    expect(thumbnailPath.post.requestBody.content["multipart/form-data"]).toBeDefined();
+    expect(thumbnailPath.post.responses["413"]).toBeDefined();
+    expect(thumbnailPath.post.responses["503"]).toBeDefined();
+  });
+
+  it("publishes the application signup contract with an eight-character password minimum", () => {
+    expect(openApiDocument.paths["/api/auth/sign-up"]).toBeDefined();
+    const signup = openApiDocument.components.schemas.SignUpInput as {
+      properties: { password: { minLength: number; maxLength: number } };
+    };
+    expect(signup.properties.password).toMatchObject({ minLength: 8, maxLength: 128 });
+  });
 });

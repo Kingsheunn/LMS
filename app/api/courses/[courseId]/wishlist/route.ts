@@ -19,6 +19,9 @@ export async function POST(
 
     const { courseId } = await params;
 
+    const course = await prisma.course.findUnique({ where: { id: courseId }, select: { published: true } });
+    if (!course?.published) return new NextResponse("Not Found", { status: 404 });
+
     // Check if already in wishlist
     const existing = await prisma.wishlist.findUnique({
       where: {

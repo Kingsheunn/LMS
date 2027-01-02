@@ -7,7 +7,7 @@ import { z } from "zod";
 
 const commentSchema = z
   .object({
-    content: z.string().trim().min(1),
+    content: z.string().trim().min(1).max(4000),
     parentId: z.string().min(1).optional().nullable(),
   })
   .strict();
@@ -24,6 +24,7 @@ export async function GET(
     });
     const lesson = await findAccessibleLessonById({
       lessonId,
+      allowPreview: false,
       user: session?.user
         ? {
             id: session.user.id,
@@ -92,6 +93,7 @@ export async function POST(
     const { lessonId } = await params;
     const lesson = await findAccessibleLessonById({
       lessonId,
+      allowPreview: false,
       user: {
         id: session.user.id,
         role: (session.user as { role?: string }).role ?? "STUDENT",
@@ -107,6 +109,13 @@ export async function POST(
 
     if (!parsed.success) {
       return new NextResponse("Invalid request body", { status: 400 });
+    }
+
+    if (parsed.data.parentId && !await prisma.comment.findFirst({
+      where: { id: parsed.data.parentId, lessonId, parentId: null },
+      select: { id: true },
+    })) {
+      return new NextResponse("Reply must belong to this lesson", { status: 400 });
     }
 
     const comment = await prisma.comment.create({

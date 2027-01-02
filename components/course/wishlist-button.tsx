@@ -1,33 +1,22 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
 import { Heart } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import { useRouter } from "next/navigation";
 
 interface WishlistButtonProps {
   courseId: string;
   className?: string;
+  initialInWishlist?: boolean;
 }
 
-export function WishlistButton({ courseId, className }: WishlistButtonProps) {
-  const [inWishlist, setInWishlist] = useState(false);
+export function WishlistButton({ courseId, className, initialInWishlist = false }: WishlistButtonProps) {
+  const router = useRouter();
+  const [inWishlist, setInWishlist] = useState(initialInWishlist);
   const [loading, setLoading] = useState(false);
-
-  const fetchWishlistStatus = useCallback(async () => {
-    try {
-      const res = await fetch(`/api/courses/${courseId}/wishlist`);
-      const data = await res.json();
-      setInWishlist(data.inWishlist);
-    } catch {
-      setInWishlist(false);
-    }
-  }, [courseId]);
-
-  useEffect(() => {
-    fetchWishlistStatus();
-  }, [fetchWishlistStatus]);
 
   const toggleWishlist = async () => {
     setLoading(true);
@@ -36,12 +25,18 @@ export function WishlistButton({ courseId, className }: WishlistButtonProps) {
         method: "POST",
       });
 
+      if (res.status === 401) {
+        router.push("/sign-in");
+        return;
+      }
+
       if (!res.ok) {
         throw new Error("Failed to update wishlist");
       }
 
       const data = await res.json();
       setInWishlist(data.inWishlist);
+      router.refresh();
 
       toast.success(
         data.inWishlist
@@ -59,9 +54,11 @@ export function WishlistButton({ courseId, className }: WishlistButtonProps) {
     <Button
       variant="ghost"
       size="icon"
-      className={cn("hover:bg-transparent", className)}
+      className={cn("min-h-11 min-w-11 hover:bg-transparent", className)}
       onClick={toggleWishlist}
       disabled={loading}
+      aria-label={inWishlist ? "Remove from wishlist" : "Save to wishlist"}
+      aria-pressed={inWishlist}
     >
       <Heart
         className={cn(
