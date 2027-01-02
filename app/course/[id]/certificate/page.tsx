@@ -22,7 +22,7 @@ export default async function CertificatePage({ params }: { params: Promise<{ id
   if (!completedAt) redirect(`/course/${id}`);
 
   return (
-    <main className="mx-auto max-w-3xl space-y-8 px-4 py-12 text-center">
+    <div className="mx-auto max-w-3xl space-y-8 px-4 py-12 text-center">
       <style>{`@media print { nav, header, footer, [data-sonner-toaster] { display: none !important; } body { background: white !important; color: black !important; } }`}</style>
       <div className="flex items-center justify-center gap-4 print:hidden">
         <Link href={`/course/${id}`} className="underline">Back to course</Link>
@@ -38,6 +38,6 @@ export default async function CertificatePage({ params }: { params: Promise<{ id
         <p>{completedAt.toLocaleDateString("en-US", { dateStyle: "long", timeZone: "UTC" })}</p>
         <p className="break-all text-xs text-muted-foreground">Certificate ID: {enrollment.id}</p>
       </section>
-    </main>
+    </div>
   );
 }

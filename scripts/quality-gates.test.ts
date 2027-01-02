@@ -46,7 +46,8 @@ describe("incremental source-comment policy", () => {
   });
   it("checks new or changed repository source comments", () => {
     const git = (...args: string[]) => execFileSync("git", args, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
-    const base = process.env.QUALITY_BASE_REF || "HEAD";
+    const requestedBase = process.env.QUALITY_BASE_REF;
+    const base = requestedBase && !/^0+$/.test(requestedBase) ? requestedBase : "origin/main";
     const files = new Set([...git("diff", "--name-only", base).split("\n"), ...git("ls-files", "--others", "--exclude-standard").split("\n")]);
     const failures: string[] = [];
     for (const filename of files) {
@@ -56,5 +57,5 @@ describe("incremental source-comment policy", () => {
       for (const line of invalidMarkers(before, readFileSync(filename, "utf8"), filename)) failures.push(`${filename}:${line}`);
     }
     expect(failures, "Deferrals need ceiling, revisit, and upgrade metadata").toEqual([]);
-  });
+  }, 15_000);
 });
